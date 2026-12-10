@@ -1,0 +1,12 @@
+plugins {
+    id 'com.android.application' version '9.1.0' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10' apply false
+}
+
+// Optional ASCII output directory for Windows installations with Cyrillic project paths.
+def externalBuildRoot = providers.gradleProperty('euromashinaBuildRoot')
+if (externalBuildRoot.isPresent()) {
+    allprojects {
+        layout.buildDirectory.set(new File(externalBuildRoot.get(), project == rootProject ? 'root' : project.name))
+    }
+}

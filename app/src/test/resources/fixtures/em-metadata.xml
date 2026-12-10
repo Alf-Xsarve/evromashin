@@ -1,0 +1,341 @@
+<?xml version='1.0' encoding='utf-8'?>
+<edmx:Edmx xmlns="http://schemas.microsoft.com/ado/2009/11/edm" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" Version="1.0">
+  <edmx:DataServices>
+    <Schema Namespace="StandardODATA">
+      <EntityType Name="Catalog_СтавкиНСП">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_СтавкиНДС">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_Валюты">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ЗагружаетсяИзИнтернета" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="НаименованиеПолное" Type="Edm.String" Nullable="true" />
+        <Property Name="Наценка" Type="Edm.Double" Nullable="true" />
+        <Property Name="ОсновнаяВалюта_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ПараметрыПрописи" Type="Edm.String" Nullable="true" />
+        <Property Name="ФормулаРасчетаКурса" Type="Edm.String" Nullable="true" />
+        <Property Name="СпособУстановкиКурса" Type="Edm.String" Nullable="true" />
+        <Property Name="Порядок" Type="Edm.Int64" Nullable="true" />
+        <Property Name="Представления" Type="Collection(StandardODATA.Catalog_Валюты_Представления_RowType)" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_Склады">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="Parent_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="IsFolder" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ПодразделениеОрганизации_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ТипЦенРозничнойТорговли_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ЭтоРозничныйМагазин" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="КонтактнаяИнформация" Type="Collection(StandardODATA.Catalog_Склады_КонтактнаяИнформация_RowType)" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_БанковскиеСчета">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="Owner" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="НомерСчета" Type="Edm.String" Nullable="true" />
+        <Property Name="Банк_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ВалютаДенежныхСредств_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="БанкДляРасчетов_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="БанкКорреспондент_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СчетУчета_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ВидСчета" Type="Edm.String" Nullable="true" />
+        <Property Name="ТекстКорреспондента" Type="Edm.String" Nullable="true" />
+        <Property Name="ТекстНазначения" Type="Edm.String" Nullable="true" />
+        <Property Name="ВариантВыводаМесяца" Type="Edm.String" Nullable="true" />
+        <Property Name="СуммаБезДробнойЧасти" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="РазделительДляПечатиСумм" Type="Edm.String" Nullable="true" />
+        <Property Name="СуммаКомиссияБанка" Type="Edm.Double" Nullable="true" />
+        <Property Name="РежимОбменаСБанком" Type="Edm.Int16" Nullable="true" />
+        <Property Name="Префикс" Type="Edm.String" Nullable="true" />
+        <Property Name="ВАрхиве" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="СниматьКомиссиюБанка" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Контрагент_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ДоговорКонтрагента_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СчетЗатрат_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтатьяЗатрат_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтатьяДвиженияДенежныхСредствКомиссияБанка_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Owner_Type" Type="Edm.String" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_Организации">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ИНН" Type="Edm.String" Nullable="true" />
+        <Property Name="ДатаРегистрации" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="КодПоОКПО" Type="Edm.String" Nullable="true" />
+        <Property Name="СОАТО" Type="Edm.String" Nullable="true" />
+        <Property Name="КодПравовойФормы" Type="Edm.String" Nullable="true" />
+        <Property Name="НаименованиеПолное" Type="Edm.String" Nullable="true" />
+        <Property Name="ГНС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КонтрагентГНС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="РегНомерСоцФонда" Type="Edm.String" Nullable="true" />
+        <Property Name="НаименованиеГКЭД" Type="Edm.String" Nullable="true" />
+        <Property Name="КодГКЭД" Type="Edm.String" Nullable="true" />
+        <Property Name="ОрганУправления" Type="Edm.String" Nullable="true" />
+        <Property Name="ФормаСобственности" Type="Edm.String" Nullable="true" />
+        <Property Name="Префикс" Type="Edm.String" Nullable="true" />
+        <Property Name="ЭтоФилиал" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ГоловнаяОрганизация_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ДатаРегистрацииНДС" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="НомерДокументаРегистрацииНДС" Type="Edm.String" Nullable="true" />
+        <Property Name="СерияДокументаРегистрацииНДС" Type="Edm.String" Nullable="true" />
+        <Property Name="ФайлЛоготип_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ФайлФаксимильнаяПечать_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОсновнойБанковскийСчет_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОсновнаяКасса_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КодТерритории_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КонтактнаяИнформация" Type="Collection(StandardODATA.Catalog_Организации_КонтактнаяИнформация_RowType)" Nullable="true" />
+        <Property Name="Представления" Type="Collection(StandardODATA.Catalog_Организации_Представления_RowType)" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_ТипыЦенНоменклатуры">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ВалютаЦены_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ЦенаВключаетНалоги" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ПорядокОкругления" Type="Edm.String" Nullable="true" />
+        <Property Name="Точность" Type="Edm.Double" Nullable="true" />
+        <Property Name="ОкруглятьВБольшуюСторону" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Комментарий" Type="Edm.String" Nullable="true" />
+      </EntityType>
+      <EntityType Name="InformationRegister_ЦеныНоменклатуры">
+        <Property Name="Period" Type="Edm.DateTime" Nullable="false" />
+        <Property Name="Организация_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="ТипЦен_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Номенклатура_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Валюта_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Цена" Type="Edm.Double" Nullable="true" />
+        <Property Name="Основание_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ТочностьЦены" Type="Edm.Int16" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_Номенклатура">
+        <Key>
+          <PropertyRef Name="Ref_Key" />
+        </Key>
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="Parent_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="IsFolder" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Артикул" Type="Edm.String" Nullable="true" />
+        <Property Name="ЕдиницаИзмерения_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="НаименованиеПолное" Type="Edm.String" Nullable="true" />
+        <Property Name="Комментарий" Type="Edm.String" Nullable="true" />
+        <Property Name="Услуга" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="НоменклатурнаяГруппа_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНДС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНСП_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ЗначениеСтавкиНСП" Type="Edm.Double" Nullable="true" />
+        <Property Name="СтранаПроисхождения_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОсновнаяСпецификацияНоменклатуры_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КодТНВЭД_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КодГКЭД_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ФайлКартинки_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ИдентификаторНоменклатурыЭСФ" Type="Edm.String" Nullable="true" />
+        <Property Name="ЭтоМаркированнаяПродукция" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ДополнительныеРеквизиты" Type="Collection(StandardODATA.Catalog_Номенклатура_ДополнительныеРеквизиты_RowType)" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Catalog_Контрагенты">
+        <Key>
+          <PropertyRef Name="Ref_Key" />
+        </Key>
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="Parent_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="IsFolder" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="НаименованиеПолное" Type="Edm.String" Nullable="true" />
+        <Property Name="ГоловнойКонтрагент_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ИНН" Type="Edm.String" Nullable="true" />
+        <Property Name="КодПоОКПО" Type="Edm.String" Nullable="true" />
+        <Property Name="ЮрФизЛицо" Type="Edm.String" Nullable="true" />
+        <Property Name="ОсновнойБанковскийСчет_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОсновнойСклад_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ФизЛицо_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ГНС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Комментарий" Type="Edm.String" Nullable="true" />
+        <Property Name="ВидОсновногоДоговора" Type="Edm.String" Nullable="true" />
+        <Property Name="СтранаРезидентства_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ПризнакСтраны" Type="Edm.String" Nullable="true" />
+        <Property Name="СЭЗ" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ДатаСоздания" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="ВалютаДоговора_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОбезличенныйСубъект" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="КодТерритории_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="КонтактнаяИнформация" Type="Collection(StandardODATA.Catalog_Контрагенты_КонтактнаяИнформация_RowType)" Nullable="true" />
+        <Property Name="ДополнительныеРеквизиты" Type="Collection(StandardODATA.Catalog_Контрагенты_ДополнительныеРеквизиты_RowType)" Nullable="true" />
+      </EntityType>
+      <EntityType Name="Document_СчетНаОплатуПокупателю" OpenType="true">
+        <Key>
+          <PropertyRef Name="Ref_Key" />
+        </Key>
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Number" Type="Edm.String" Nullable="true" />
+        <Property Name="Date" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Posted" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Организация_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Склад_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Контрагент_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="БанковскийСчет_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="БезналичныйРасчет" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ДоговорКонтрагента_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Курс" Type="Edm.Double" Nullable="true" />
+        <Property Name="Кратность" Type="Edm.Int64" Nullable="true" />
+        <Property Name="СтавкаНДС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНСП_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНСПУслуги_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СуммаВключаетНалоги" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ВалютаДокумента_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ДокументОснование" Type="Edm.String" Nullable="true" />
+        <Property Name="ВидСкидкиНаценки" Type="Edm.String" Nullable="true" />
+        <Property Name="ПроцентСкидкиНаценки" Type="Edm.Double" Nullable="true" />
+        <Property Name="СрокОплаты" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="ДатаОплаты" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="СуммаДокумента" Type="Edm.Double" Nullable="true" />
+        <Property Name="ТочностьЦены" Type="Edm.Int16" Nullable="true" />
+        <Property Name="ВыводитьБанкКорреспондент" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="МестоПоставки" Type="Edm.String" Nullable="true" />
+        <Property Name="ВыводитьДоговорВПФ" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="ВыводитьФактАдресВПФ" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Комментарий" Type="Edm.String" Nullable="true" />
+        <Property Name="Автор_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ВыводитьКомментарийВПФ" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Товары" Type="Collection(StandardODATA.Document_СчетНаОплатуПокупателю_Товары_RowType)" Nullable="true" />
+        <Property Name="Услуги" Type="Collection(StandardODATA.Document_СчетНаОплатуПокупателю_Услуги_RowType)" Nullable="true" />
+        <Property Name="ОС" Type="Collection(StandardODATA.Document_СчетНаОплатуПокупателю_ОС_RowType)" Nullable="true" />
+        <Property Name="ДокументОснование_Type" Type="Edm.String" Nullable="true" />
+      </EntityType>
+      <ComplexType Name="Document_СчетНаОплатуПокупателю_Товары_RowType">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="LineNumber" Type="Edm.Int64" Nullable="false" />
+        <Property Name="Номенклатура_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Штрихкод" Type="Edm.String" Nullable="true" />
+        <Property Name="Количество" Type="Edm.Double" Nullable="true" />
+        <Property Name="Цена" Type="Edm.Double" Nullable="true" />
+        <Property Name="Сумма" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаСкидки" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаНДС" Type="Edm.Double" Nullable="true" />
+        <Property Name="СтавкаНСП_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СуммаНСП" Type="Edm.Double" Nullable="true" />
+        <Property Name="ПроцентСкидкиНаценки" Type="Edm.Double" Nullable="true" />
+        <Property Name="Всего" Type="Edm.Double" Nullable="true" />
+      </ComplexType>
+      <ComplexType Name="Document_СчетНаОплатуПокупателю_Услуги_RowType">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="LineNumber" Type="Edm.Int64" Nullable="false" />
+        <Property Name="Номенклатура_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ДополнительныеСведения" Type="Edm.String" Nullable="true" />
+        <Property Name="Количество" Type="Edm.Double" Nullable="true" />
+        <Property Name="Цена" Type="Edm.Double" Nullable="true" />
+        <Property Name="Сумма" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаНДС" Type="Edm.Double" Nullable="true" />
+        <Property Name="СтавкаНСП_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СуммаНСП" Type="Edm.Double" Nullable="true" />
+        <Property Name="ПроцентСкидкиНаценки" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаСкидки" Type="Edm.Double" Nullable="true" />
+        <Property Name="Всего" Type="Edm.Double" Nullable="true" />
+      </ComplexType>
+      <ComplexType Name="Document_СчетНаОплатуПокупателю_ОС_RowType">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="false" />
+        <Property Name="LineNumber" Type="Edm.Int64" Nullable="false" />
+        <Property Name="ОсновноеСредство_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Количество" Type="Edm.Double" Nullable="true" />
+        <Property Name="Цена" Type="Edm.Double" Nullable="true" />
+        <Property Name="Сумма" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаНДС" Type="Edm.Double" Nullable="true" />
+        <Property Name="СтавкаНСП_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СуммаНСП" Type="Edm.Double" Nullable="true" />
+        <Property Name="ПроцентСкидкиНаценки" Type="Edm.Double" Nullable="true" />
+        <Property Name="СуммаСкидки" Type="Edm.Double" Nullable="true" />
+        <Property Name="Всего" Type="Edm.Double" Nullable="true" />
+      </ComplexType>
+      <EntityType Name="Catalog_ДоговорыКонтрагентов">
+        <Property Name="Ref_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Predefined" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="PredefinedDataName" Type="Edm.String" Nullable="true" />
+        <Property Name="DataVersion" Type="Edm.String" Nullable="true" />
+        <Property Name="Description" Type="Edm.String" Nullable="true" />
+        <Property Name="Code" Type="Edm.String" Nullable="true" />
+        <Property Name="Owner_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="Parent_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="DeletionMark" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="Организация_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ТипЦен_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ВалютаРасчетов_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ВидДоговора" Type="Edm.String" Nullable="true" />
+        <Property Name="КодПоставкиНДС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНДС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СуммаВключаетНалоги" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="СтавкаНСПТовары_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="СтавкаНСПУслуги_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="НомерДоговора" Type="Edm.String" Nullable="true" />
+        <Property Name="ДатаДоговора" Type="Edm.DateTime" Nullable="true" />
+        <Property Name="УстановленСрокОплаты" Type="Edm.Boolean" Nullable="true" />
+        <Property Name="СрокОплаты" Type="Edm.Int64" Nullable="true" />
+        <Property Name="ФайлДоговора_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ПризнакТоварУслуга" Type="Edm.Int16" Nullable="true" />
+        <Property Name="ГНС_Key" Type="Edm.Guid" Nullable="true" />
+        <Property Name="ОсвобожденОтНСП" Type="Edm.Boolean" Nullable="true" />
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Catalog_Номенклатура" EntityType="StandardODATA.Catalog_Номенклатура" />
+        <EntitySet Name="Catalog_Контрагенты" EntityType="StandardODATA.Catalog_Контрагенты" />
+        <EntitySet Name="Document_СчетНаОплатуПокупателю" EntityType="StandardODATA.Document_СчетНаОплатуПокупателю" />
+        <EntitySet Name="Catalog_ДоговорыКонтрагентов" EntityType="StandardODATA.Catalog_ДоговорыКонтрагентов" />
+        <EntitySet Name="InformationRegister_ЦеныНоменклатуры" EntityType="StandardODATA.InformationRegister_ЦеныНоменклатуры" />
+        <EntitySet Name="Catalog_ТипыЦенНоменклатуры" EntityType="StandardODATA.Catalog_ТипыЦенНоменклатуры" />
+        <EntitySet Name="Catalog_Организации" EntityType="StandardODATA.Catalog_Организации" />
+        <EntitySet Name="Catalog_БанковскиеСчета" EntityType="StandardODATA.Catalog_БанковскиеСчета" />
+        <EntitySet Name="Catalog_Склады" EntityType="StandardODATA.Catalog_Склады" />
+        <EntitySet Name="Catalog_Валюты" EntityType="StandardODATA.Catalog_Валюты" />
+        <EntitySet Name="Catalog_СтавкиНДС" EntityType="StandardODATA.Catalog_СтавкиНДС" />
+        <EntitySet Name="Catalog_СтавкиНСП" EntityType="StandardODATA.Catalog_СтавкиНСП" />
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

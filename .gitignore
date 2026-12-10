@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+.local/
+*.dt
+*.1CD
+*.log
+
+# Local secrets and signing keys
+.env
+.env.*
+*.jks
+*.keystore
