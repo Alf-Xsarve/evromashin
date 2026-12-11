@@ -85,7 +85,6 @@ fun CatalogLoadingScreen(state: AppState, onSync: () -> Unit, onOpenCatalogs: ()
                 Text("Элементов: ${counts.first} · Папок: ${counts.second}")
             } }
         }
-        if (!state.demoMode && state.lastCatalogSync > 0 && state.priceRecordCount == 0) Text("Регистр ЦеныНоменклатуры пуст или в нём нет доступных записей. Для подстановки цены заполните цены в 1С.", color = MaterialTheme.colorScheme.error)
         if (state.demoMode) Text("Открыт учебный режим. Для загрузки войдите под пользователем 1С.")
         state.syncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (state.catalogSyncing) {

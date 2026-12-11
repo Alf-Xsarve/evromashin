@@ -116,7 +116,7 @@ internal fun WorkspaceScreen(state: AppState, model: AppViewModel) {
             if (state.busy && tab != 2) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (creating) {
                 key(editing?.id ?: "new") {
-                    RepairInvoiceEditor(state, editing, model::loadContracts, model::loadPrice, inspect,
+                    RepairInvoiceEditor(state, editing, model::loadContracts, inspect,
                         onCancel = { creating = false; editing = null }, onSave = { invoice ->
                             model.saveInvoice(invoice) { creating = false; editing = null }
                         })

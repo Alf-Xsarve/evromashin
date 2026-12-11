@@ -37,7 +37,6 @@ data class ContractState(
     val cached: Boolean = false,
 )
 
-data class PriceState(val key: String = "", val quote: PriceQuote? = null, val loading: Boolean = false, val error: String? = null, val cached: Boolean = false)
 
 data class AppState(
     val invoices: List<Invoice> = emptyList(),
@@ -58,8 +57,6 @@ data class AppState(
     val references: Map<String,List<CatalogItem>> = emptyMap(),
     val catalogSyncing: Boolean = false,
     val syncError: String? = null,
-    val price: PriceState = PriceState(),
-    val priceRecordCount: Int = 0,
 ) {
     val canManageConnection: Boolean get() = !demoMode && account?.isProgrammer == true
     val loggedIn: Boolean get() = account != null || demoMode
@@ -78,7 +75,6 @@ class AppViewModel @JvmOverloads constructor(application: Application,
     private var store: LocalStore? = null
     private var autoSyncJob: Job? = null
     private var syncJob: Job? = null
-    private var priceJob: Job? = null
     private val syncMutex = Mutex()
 
     fun dismissMessage() { mutable.value = mutable.value.copy(message = null) }
@@ -115,7 +111,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
     }
 
     private fun endSession() {
-        autoSyncJob?.cancel(); syncJob?.cancel(); priceJob?.cancel()
+        autoSyncJob?.cancel(); syncJob?.cancel()
         sessionClient = null
         store?.close()
         store = null
@@ -157,9 +153,8 @@ class AppViewModel @JvmOverloads constructor(application: Application,
                 val products = active.folderTree(CatalogKind.PRODUCTS.entity,"Услуга покупка",schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Номенклатура: $count") } }
                 val customers = active.buyers(schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Покупатели: $count") } }
                 val references = EXCHANGE_CATALOGS.associateWith { active.references(it,schema) }
-                val prices = active.priceRows(schema)
                 ensureActive()
-                database.replaceCatalogs(products,customers,references,prices)
+                database.replaceCatalogs(products,customers,references,emptyList())
             }
             if (sessionClient === active) reload()
         } catch (error: Exception) {
@@ -171,32 +166,6 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         } finally {
             if (sessionClient === active) mutable.update { it.copy(catalogSyncing = false, syncProgress = null) }
             syncMutex.unlock()
-        }
-    }
-
-    fun loadPrice(item: CatalogItem, accounting: InvoiceAccounting, date: String) {
-        priceJob?.cancel()
-        val key = "${item.id}|${accounting.organization}|${accounting.priceType}|${date.take(10)}|${accounting.currency}"
-        mutable.update { it.copy(price = PriceState(key,loading = true)) }
-        val database = store ?: return
-        val active = sessionClient
-        val demo = mutable.value.demoMode
-        priceJob = viewModelScope.launch {
-            try {
-                val quote = withContext(Dispatchers.IO) {
-                    val q = if (demo) PriceQuote(item.id,accounting.organization,accounting.priceType,date,accounting.currency,accounting.currency,
-                        java.math.BigDecimal(if(item.isService)"250" else "100.25"),java.math.BigDecimal(if(item.isService)"250" else "100.25"),asOfDate=date.take(10)) else checkNotNull(active).priceQuote(item.id,accounting.organization,accounting.priceType,date,accounting.currency)
-                    ensureActive(); database.saveQuote(q,date); q
-                }
-                mutable.update { it.copy(price = PriceState(key,quote)) }
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                if (error is ODataException && error.status == 401) { endSession(); return@launch }
-                val cached = withContext(Dispatchers.IO) { database.cachedPrice(item.id,accounting.organization,accounting.priceType,date,accounting.currency) }
-                // A successful request reporting no price must not resurrect an older cached price.
-                val offline = error is java.io.IOException && error !is ODataException
-                mutable.update { it.copy(price = PriceState(key,if (offline) cached else null,error = readableError(error),cached = offline && cached != null)) }
-            }
         }
     }
 
@@ -348,8 +317,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         val database = database()
         val (snapshot, updatedAt) = withContext(Dispatchers.IO) { Triple(database.invoices(), folderCatalog(database.catalog("products"),"Услуга покупка"), buyersCatalog(database.catalog("customers"))) to database.lastCatalogSync() }
         val references = withContext(Dispatchers.IO) { database.references() }
-        val priceCount = withContext(Dispatchers.IO) { database.priceCount() }
-        mutable.update { it.copy(priceRecordCount = priceCount, invoices = snapshot.first, products = snapshot.second, customers = snapshot.third, lastCatalogSync = updatedAt, references = references) }
+        mutable.update { it.copy(invoices = snapshot.first, products = snapshot.second, customers = snapshot.third, lastCatalogSync = updatedAt, references = references) }
     }
 
     private fun perform(action: suspend () -> Unit) {
@@ -373,5 +341,5 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         else -> error.message ?: "Не удалось выполнить операцию"
     }
 
-    override fun onCleared() { autoSyncJob?.cancel(); syncJob?.cancel(); priceJob?.cancel(); sessionClient = null; store?.close() }
+    override fun onCleared() { autoSyncJob?.cancel(); syncJob?.cancel(); sessionClient = null; store?.close() }
 }

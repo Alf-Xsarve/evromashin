@@ -6,7 +6,7 @@ import java.math.BigDecimal
 
 const val INVOICE_ENTITY = "Document_СчетНаОплатуПокупателю"
 const val PRICES_ENTITY = "InformationRegister_ЦеныНоменклатуры"
-val EXCHANGE_CATALOGS = listOf("Catalog_Организации", "Catalog_Склады", "Catalog_БанковскиеСчета", "Catalog_Валюты", "Catalog_ТипыЦенНоменклатуры")
+val EXCHANGE_CATALOGS = listOf("Catalog_Организации", "Catalog_Склады", "Catalog_БанковскиеСчета", "Catalog_Валюты")
 
 data class InvoiceAccounting(
     val organization: String = "", val warehouse: String = "", val bank: String = "", val currency: String = "",
@@ -42,14 +42,11 @@ fun validateForSending(invoice: Invoice) {
     require(invoice.vehiclePlate.isNotBlank() && invoice.repairDescription.isNotBlank()) { "Заполните госномер и описание ремонта" }
     val a = invoice.accounting
     fun ref(value: String, label: String) { require(ODataClient.GUID.matches(value) && value != EMPTY_REF) { "Выберите: $label" } }
-    ref(invoice.customer.id,"контрагент"); ref(a.organization,"организация"); ref(a.currency,"валюта KGS"); ref(a.bank,"банковский счёт"); ref(a.priceType,"тип цен из договора")
+    ref(invoice.customer.id,"контрагент"); ref(a.organization,"организация"); ref(a.currency,"валюта KGS"); ref(a.bank,"банковский счёт")
     if (invoice.lines.isNotEmpty()) ref(a.warehouse,"склад")
-    require(invoice.contract.attribute("Организация_Key").equals(a.organization,true) && invoice.contract.attribute("ТипЦен_Key").equals(a.priceType,true)) { "Организация и тип цен должны соответствовать договору" }
+    require(invoice.contract.attribute("Организация_Key").equals(a.organization,true)) { "Организация должна соответствовать договору" }
     (invoice.lines + invoice.services).forEach { line ->
         ref(line.item.id,"номенклатура")
-        val q = line.quote
-        require(q != null && q.item.equals(line.item.id,true) && q.organization.equals(a.organization,true) && q.priceType.equals(a.priceType,true)
-            && q.documentCurrency.equals(a.currency,true) && q.price.compareTo(line.price) == 0 && q.period.take(10) <= invoice.date.take(10) && q.asOfDate == invoice.date.take(10)) { "Обновите цену позиции «${line.item.name}» из регистра 1С" }
         require(line.quantity.scale() <= 3 && line.price.scale() <= 2) { "Количество: до 3 знаков, цена: до 2 знаков после запятой" }
     }
 }

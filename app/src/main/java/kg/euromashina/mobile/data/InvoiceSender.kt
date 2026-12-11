@@ -46,14 +46,13 @@ class InvoiceSender(private val client: ODataClient, private val save: (Invoice)
         require(schema.fields[INVOICE_ENTITY].orEmpty().containsAll(required)) { "Счёт не полностью опубликован в OData" }
         fun record(entity: String, id: String): JSONObject = client.record(entity,id,schema).also { require(!it.optBoolean("DeletionMark")) { "Объект помечен на удаление: $entity" } }
         val contract = record(CONTRACTS_ENTITY,invoice.contract!!.id)
-        require(contract.optString("Owner_Key").equals(invoice.customer.id,true) && contract.optString("Организация_Key").equals(a.organization,true) && contract.optString("ТипЦен_Key").equals(a.priceType,true)) { "Договор или его настройки в 1С изменились" }
+        require(contract.optString("Owner_Key").equals(invoice.customer.id,true) && contract.optString("Организация_Key").equals(a.organization,true)) { "Договор или его настройки в 1С изменились" }
         record("Catalog_Организации",a.organization)
         record(CatalogKind.CUSTOMERS.entity,invoice.customer.id)
         require(record("Catalog_Валюты",a.currency).optString("Code") == "417") { "Валюта документа должна быть KGS (417)" }
         val bank = record("Catalog_БанковскиеСчета",a.bank)
         require(bank.optString("Owner").equals(a.organization,true) && bank.optString("Owner_Type").endsWith("Catalog_Организации") && !bank.optBoolean("ВАрхиве")) { "Банковский счёт должен принадлежать организации" }
         if (invoice.lines.isNotEmpty()) require(!record("Catalog_Склады",a.warehouse).optBoolean("IsFolder")) { "Выберите склад, а не папку" }
-        record("Catalog_ТипыЦенНоменклатуры",a.priceType)
         (invoice.lines + invoice.services).distinctBy { it.item.id }.forEach { line ->
             val raw = record(CatalogKind.PRODUCTS.entity,line.item.id)
             require(!raw.optBoolean("IsFolder") && raw.optBoolean("Услуга") == line.item.isService) { "Изменился вид номенклатуры ${line.item.name}" }

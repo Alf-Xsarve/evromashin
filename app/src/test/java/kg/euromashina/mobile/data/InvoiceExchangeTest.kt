@@ -138,28 +138,10 @@ class InvoiceExchangeTest {
         assertEquals(0,server.posts)
     }
 
-    @Test fun changedContractPriceTypeAndManualPricesAreRejected() {
+    @Test fun manualPricesNeedNoRegisterOrPriceType() {
         val original=invoice()
-        assertThrows(IllegalArgumentException::class.java){invoicePayload(original.copy(lines=original.lines.map{it.copy(quote=null)}))}
-        assertThrows(IllegalArgumentException::class.java){invoicePayload(original.copy(accounting=original.accounting.copy(priceType=id(77))))}
-        assertThrows(IllegalArgumentException::class.java){invoicePayload(original.copy(date="2026-12-11T00:00:00"))}
-        assertThrows(IllegalArgumentException::class.java){invoicePayload(original.copy(services=original.services.map{it.copy(price=BigDecimal.ONE)}))}
-    }
-
-    @Test fun priceUsesDateOrganizationAndContractTypeAndRejectsFuturePrice() {
-        val inv=invoice();var period="2026-12-01T00:00:00"
-        val transport=ODataTransport {target,_,_->
-            if(target.path.endsWith("\$metadata")) ODataResponse(200,metadata) else {
-                val query=URLDecoder.decode(target.rawQuery,"UTF-8")
-                assertTrue(query.contains("Организация_Key eq guid'${id(1)}'"));assertTrue(query.contains("ТипЦен_Key eq guid'${id(5)}'"))
-                assertTrue(query.contains("Period le datetime'2026-12-10T23:59:59'"));assertTrue(query.contains("$"+"orderby=Period desc"))
-                ODataResponse(200,JSONObject().put("value",JSONArray().put(JSONObject().put("Организация_Key",id(1)).put("ТипЦен_Key",id(5)).put("Номенклатура_Key",id(11))
-                    .put("Валюта_Key",id(4)).put("Period",period).put("Цена",150))).toString())
-            }
-        }
-        val client=ODataClient(ConnectionSettings("https://example.test/base/","test"),"test",transport=transport)
-        assertEquals("150.00",client.priceQuote(id(11),id(1),id(5),inv.date,id(4)).price.money())
-        period="2026-12-11T00:00:00"
-        assertThrows(IllegalStateException::class.java){client.priceQuote(id(11),id(1),id(5),inv.date,id(4))}
+        val manual=original.copy(accounting=original.accounting.copy(priceType=""),lines=original.lines.map{it.copy(price=BigDecimal("42.50"),quote=null)},services=emptyList())
+        assertEquals("42.50",invoicePayload(manual).get("СуммаДокумента").toString().toBigDecimal().money())
+        assertThrows(IllegalArgumentException::class.java){invoicePayload(manual.copy(lines=manual.lines.map{it.copy(price=BigDecimal("-1"))}))}
     }
 }

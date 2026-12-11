@@ -19,7 +19,6 @@ import java.time.LocalDateTime
 
 @Composable
 fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (CatalogItem) -> Unit,
-    onLoadPrice: (CatalogItem,InvoiceAccounting,String) -> Unit,
     onInspect: (CatalogKind,CatalogItem,((CatalogItem)->Unit)?) -> Unit,
     onCancel: () -> Unit, onSave: (Invoice) -> Unit) {
     var draft by rememberSaveable { mutableStateOf(InvoiceJson.encode(existing ?: Invoice(customer = CatalogItem("",""),lines = emptyList()))) }
@@ -39,6 +38,7 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
     var serviceSection by rememberSaveable { mutableStateOf(false) }
     var product by remember { mutableStateOf<CatalogItem?>(null) }
     var editIndex by remember { mutableStateOf<Int?>(null) }
+    var manualPrice by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("1") }
     var work by rememberSaveable { mutableStateOf("") }
     var hourly by rememberSaveable { mutableStateOf(true) }
@@ -54,10 +54,6 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
     LaunchedEffect(customer,contract,accounting,vehicle,repair,date,comment,lines,services) { draft = InvoiceJson.encode(snapshot()) }
     val editingItem = product
     if (editingItem != null) {
-        val key = "${editingItem.id}|${accounting.organization}|${accounting.priceType}|$date|${accounting.currency}"
-        val price = state.price.takeIf { it.key == key }
-        val quote = price?.quote
-        LaunchedEffect(key) { onLoadPrice(editingItem,accounting,"${date}T00:00:00") }
         androidx.activity.compose.BackHandler { product = null }
         Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (serviceSection) "Работа / услуга" else "Деталь для ремонта",style = MaterialTheme.typography.titleLarge)
@@ -68,23 +64,20 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
             }
             OutlinedTextField(quantity,{quantity=it},label={Text(if (serviceSection && hourly) "Затрачено часов" else "Количество")},singleLine=true,
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),modifier=Modifier.fillMaxWidth().testTag("invoice-line-quantity"))
-            OutlinedTextField(quote?.price?.money().orEmpty(),{},readOnly=true,label={Text(if(serviceSection && hourly) "Ставка за час, KGS" else "Цена, KGS")},
+            OutlinedTextField(manualPrice,{manualPrice=it},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),label={Text(if(serviceSection && hourly) "Ставка за час, KGS" else "Цена, KGS")},
                 modifier=Modifier.fillMaxWidth().testTag("invoice-line-price"))
-            if (price?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (quote != null) Text("Цена из 1С от ${quote.period.take(10)}" + if(price.cached) " · сохранённая" else "",style=MaterialTheme.typography.bodySmall)
-            price?.error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
-            TextButton(onClick={onLoadPrice(editingItem,accounting,"${date}T00:00:00")},enabled=price?.loading!=true) { Text("Обновить цену из 1С") }
             val q = parseDecimal(quantity)
-            if(q!=null && quote!=null) Text("Сумма: ${(q*quote.price).money()} KGS")
+            val enteredPrice=parseDecimal(manualPrice)
+            if(q!=null && enteredPrice!=null) Text("Сумма: ${(q*enteredPrice).money()} KGS")
             Button(onClick={
-                if(q!=null && quote!=null) {
-                    val line=InvoiceLine(editingItem,q,quote.price,if(serviceSection)work.trim() else "",serviceSection && hourly,quote)
+                if(q!=null && enteredPrice!=null) {
+                    val line=InvoiceLine(editingItem,q,enteredPrice,if(serviceSection)work.trim() else "",serviceSection && hourly)
                     val index=editIndex
                     if(serviceSection) services=if(index==null)services+line else services.mapIndexed { i,old->if(i==index)line else old }
                     else lines=if(index==null)lines+line else lines.mapIndexed { i,old->if(i==index)line else old }
                     product=null
                 }
-            },enabled=q!=null && q>BigDecimal.ZERO && q.scale()<=3 && quote!=null && price?.loading!=true,modifier=Modifier.fillMaxWidth()) {Text(if(editIndex==null)"Добавить" else "Сохранить строку")}
+            },enabled=q!=null && q>BigDecimal.ZERO && q.scale()<=3 && enteredPrice!=null && enteredPrice>=BigDecimal.ZERO && enteredPrice.scale()<=2,modifier=Modifier.fillMaxWidth()) {Text(if(editIndex==null)"Добавить" else "Сохранить строку")}
             TextButton(onClick={product=null}){Text("Отмена")}
         }
         return
@@ -103,9 +96,8 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
                 OutlinedCard(Modifier.fillMaxWidth()) {Column(Modifier.padding(10.dp)) {
                     Text(line.workDescription.ifBlank {line.item.name})
                     Text("${line.quantity.toPlainString()} ${if(line.hourly)"ч" else "ед."} × ${line.price.money()} = ${line.total.money()} KGS")
-                    if(line.quote==null || line.quote.organization!=accounting.organization || line.quote.priceType!=accounting.priceType || line.quote.asOfDate!=date) Text("Нужно обновить цену из 1С",color=MaterialTheme.colorScheme.error)
                     Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick={serviceSection=section;editIndex=index;quantity=line.quantity.toPlainString();work=line.workDescription;hourly=line.hourly;product=line.item},enabled=!state.busy){Text("Изменить")}
+                        TextButton(onClick={serviceSection=section;editIndex=index;quantity=line.quantity.toPlainString();manualPrice=line.price.toPlainString();work=line.workDescription;hourly=line.hourly;product=line.item},enabled=!state.busy){Text("Изменить")}
                         TextButton(onClick={if(section)services=services.filterIndexed{i,_->i!=index} else lines=lines.filterIndexed{i,_->i!=index}},enabled=!state.busy){Text("Убрать")}
                     }
                 }}
@@ -131,7 +123,7 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
             contractPicker=false
         },onDismiss={contractPicker=false}) }
     if(productPicker) CatalogPickerDialog(CatalogKind.PRODUCTS,remember(state.products,serviceSection){invoiceCatalog(state.products,serviceSection)},!state.busy,{productPicker=false},onPick={
-        product=it;quantity="1";work=it.name;hourly=serviceSection;productPicker=false
+        product=it;quantity="1";manualPrice="";work=it.name;hourly=serviceSection;productPicker=false
     },onInspect=onInspect,title=if(serviceSection)"Выбор услуги" else "Выбор детали",
         emptyText=if(serviceSection)"В загруженной папке нет услуг. Обновите справочники." else "В загруженной папке нет деталей. Обновите справочники.")
 }

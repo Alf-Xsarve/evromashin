@@ -20,9 +20,7 @@ fun AccountingEditor(value: InvoiceAccounting, references: Map<String,List<Catal
     var choosing by remember { mutableStateOf("") }
     fun name(entity: String,id: String) = references[entity].orEmpty().firstOrNull { it.id==id }?.name ?: "Не выбрано"
     val organization=name("Catalog_Организации",value.organization)
-    val type=name("Catalog_ТипыЦенНоменклатуры",value.priceType)
     Text("Организация: $organization",style=MaterialTheme.typography.bodySmall)
-    Text("Тип цен из договора: $type",style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={expanded=!expanded}){Text(if(expanded)"Скрыть реквизиты 1С" else "Реквизиты 1С")}
     if(expanded) {
         Text("Валюта счёта: KGS",style=MaterialTheme.typography.bodySmall)

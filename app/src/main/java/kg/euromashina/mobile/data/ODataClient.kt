@@ -181,13 +181,6 @@ class ODataClient(
         return rows.map(CatalogItem::fromOData).filter { !it.isFolder }
     }
 
-    fun priceRows(schema: ODataSchema = metadata()): List<JSONObject> {
-        require(PRICES_ENTITY in schema.fields) { "Опубликуйте регистр ЦеныНоменклатуры в OData" }
-        val fields = listOf("Period","Организация_Key","ТипЦен_Key","Номенклатура_Key","Валюта_Key","Цена")
-        require(schema.fields.getValue(PRICES_ENTITY).containsAll(fields)) { "Неполная схема регистра цен" }
-        return pagedRows(PRICES_ENTITY,fields,"", "Period desc,Организация_Key,ТипЦен_Key,Номенклатура_Key")
-    }
-
     private fun pagedRows(entity: String, select: List<String>, filter: String, order: String): List<JSONObject> {
         val result = mutableListOf<JSONObject>()
         var skip = 0
@@ -206,38 +199,6 @@ class ODataClient(
             if (next == null && rows.length() < 200) return result
             skip += rows.length()
         }
-    }
-
-    fun priceQuote(item: String, organization: String, priceType: String, date: String, currency: String): PriceQuote {
-        require(listOf(item, organization, priceType, currency).all { GUID.matches(it) }) { "Выберите организацию, договор с типом цен и валюту" }
-        val schema = metadata()
-        require(PRICES_ENTITY in schema.fields) { "Опубликуйте ЦеныНоменклатуры в OData" }
-        val day = java.time.LocalDate.parse(date.take(10)).toString()
-        val rows = readRows(PRICES_ENTITY, mapOf("\$filter" to "Организация_Key eq guid'$organization' and ТипЦен_Key eq guid'$priceType' and Номенклатура_Key eq guid'$item' and Period le datetime'${day}T23:59:59'",
-            "\$orderby" to "Period desc", "\$top" to "1"))
-        check(rows.length() != 0) { "В регистре ЦеныНоменклатуры нет цены для этой организации, типа цен и даты" }
-        val row = rows.getJSONObject(0)
-        check(row.getString("Организация_Key").equals(organization,true) && row.getString("ТипЦен_Key").equals(priceType,true) && row.getString("Номенклатура_Key").equals(item,true) && row.getString("Period").take(10) <= day) { "1С вернула другую цену" }
-        val sourceCurrency = row.getString("Валюта_Key")
-        var rate = java.math.BigDecimal.ONE
-        var multiple = java.math.BigDecimal.ONE
-        if (!sourceCurrency.equals(currency,true)) {
-            val currencies = references("Catalog_Валюты",schema)
-            require(currencies.any { it.id.equals(currency,true) && it.code == "417" }) { "Пересчёт поддерживается только в KGS" }
-            val rates = "InformationRegister_КурсыВалют"
-            require(rates in schema.fields) { "Цена в другой валюте. Опубликуйте регистр КурсыВалют для пересчёта в сомы" }
-            val values = readRows(rates,mapOf("\$filter" to "Валюта_Key eq guid'$sourceCurrency' and Period le datetime'${day}T23:59:59'", "\$orderby" to "Period desc", "\$top" to "1"))
-            check(values.length() > 0) { "В 1С не задан курс валюты цены на дату счёта" }
-            val exchange = values.getJSONObject(0)
-            check(exchange.getString("Валюта_Key").equals(sourceCurrency,true) && exchange.getString("Period").take(10) <= day) { "1С вернула курс другой валюты или даты" }
-            rate = exchange.get("Курс").toString().toBigDecimal()
-            multiple = values.getJSONObject(0).get("Кратность").toString().toBigDecimal()
-            require(rate > java.math.BigDecimal.ZERO && multiple > java.math.BigDecimal.ZERO)
-        }
-        val source = row.get("Цена").toString().toBigDecimal()
-        require(source >= java.math.BigDecimal.ZERO) { "Отрицательная цена в регистре" }
-        return PriceQuote(item,organization,priceType,row.getString("Period"),sourceCurrency,currency,source,
-            source.multiply(rate).divide(multiple,2,java.math.RoundingMode.HALF_UP),rate,multiple,day)
     }
 
     fun findInvoice(marker: String): List<JSONObject> {

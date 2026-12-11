@@ -42,4 +42,32 @@ class BackgroundSyncTest {
         assertTrue(model.state.value.products.isEmpty())
         assertTrue(model.state.value.references.isEmpty())
     }
+
+    @Test fun noPrices() {
+        val app=ApplicationProvider.getApplicationContext<Application>()
+        val metadata=javaClass.getResourceAsStream("/fixtures/em-metadata.xml")!!.bufferedReader().use{it.readText()}
+        val calls=java.util.Collections.synchronizedList(mutableListOf<String>())
+        val productRoot="30000000-0000-0000-0000-000000000001"
+        val buyerRoot="30000000-0000-0000-0000-000000000002"
+        fun response(id:String,name:String)=ODataResponse(200,org.json.JSONObject().put("value",org.json.JSONArray().put(org.json.JSONObject()
+            .put("Ref_Key",id).put("Description",name).put("Code","001").put("IsFolder",true))).toString())
+        val model=AppViewModel(app){settings,password->ODataClient(settings,password,true,ODataTransport{uri,auth,_->
+            calls+=uri.path
+            check(!uri.path.contains("InformationRegister_")){"Registers must not be requested"}
+            val query=java.net.URLDecoder.decode(uri.rawQuery.orEmpty(),"UTF-8")
+            when {
+                uri.path.endsWith("\$metadata")->ODataResponse(200,metadata)
+                auth==null->ODataResponse(401,"")
+                query.contains("Description eq 'Услуга покупка'")->response(productRoot,"Услуга покупка")
+                query.contains("Description eq 'Покупатели'")->response(buyerRoot,"Покупатели")
+                else->ODataResponse(200,"""{"value":[]}""")
+            }
+        })}
+        model.login(model.state.value.settings.url,"no-prices-test","test")
+        val deadline=System.nanoTime()+10_000_000_000L
+        while(model.state.value.lastCatalogSync==0L && System.nanoTime()<deadline){shadowOf(Looper.getMainLooper()).idle();Thread.sleep(10)}
+        assertTrue(model.state.value.syncError.orEmpty(),model.state.value.lastCatalogSync>0)
+        assertTrue(calls.none{it.contains("InformationRegister_")})
+        model.logout()
+    }
 }

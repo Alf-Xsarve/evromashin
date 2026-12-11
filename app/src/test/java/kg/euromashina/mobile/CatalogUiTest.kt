@@ -108,8 +108,7 @@ class CatalogFlowTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("invoice-line-price").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("100.25") and hasTestTag("invoice-line-price")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("invoice-line-price").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("100.25")))
+        compose.onNodeWithTag("invoice-line-price").performTextReplacement("100.25")
         screenshot("invoice-line.png")
         compose.onNodeWithText("Добавить", substring = false).performClick()
         compose.onNodeWithText("Добавить услугу").performScrollTo().performClick()
@@ -121,7 +120,7 @@ class CatalogFlowTest {
         compose.onNodeWithTag("catalog-item-demo-service-1").performClick()
         awaitTag("invoice-line-price")
         compose.onNodeWithTag("invoice-line-quantity").performTextReplacement("2")
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("250.00") and hasTestTag("invoice-line-price")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("invoice-line-price").performTextReplacement("250")
         screenshot("invoice-work.png")
         compose.onNodeWithText("Добавить", substring = false).performClick()
         compose.onNodeWithText("Услуги", substring = false).performScrollTo()
