@@ -72,10 +72,12 @@ data class Invoice(
     val repairDescription: String = "",
     val accounting: InvoiceAccounting = InvoiceAccounting(),
     val remoteNumber: String = "",
+    val exchangePayload: String = "",
 ) {
     val subtotal: BigDecimal get() = (lines + services).fold(BigDecimal.ZERO) { sum, line -> sum + line.total }
 
-    val total: BigDecimal get() = invoiceAmounts(this).total
+    val total: BigDecimal get() = if (status in setOf(InvoiceStatus.SENT,InvoiceStatus.SENDING,InvoiceStatus.UNCERTAIN) && exchangePayload.isNotBlank())
+        runCatching { JSONObject(exchangePayload).get("СуммаДокумента").toString().toBigDecimal() }.getOrDefault(subtotal) else subtotal
 
     fun validate() {
         require(customer.id.isNotBlank() && !customer.isFolder) { "Выберите контрагента, а не папку" }
@@ -97,6 +99,7 @@ object InvoiceJson {
         json.optString("parentId"), json.optBoolean("isFolder"), json.optString("attributesJson", "{}"))
 
     fun encode(invoice: Invoice): String = JSONObject().apply {
+        put("exchangePayload", invoice.exchangePayload)
         put("id", invoice.id); put("date", invoice.date); put("customer", item(invoice.customer))
         put("vehiclePlate", invoice.vehiclePlate); put("repairDescription", invoice.repairDescription)
         put("accounting", invoice.accounting.json()); put("remoteNumber", invoice.remoteNumber)
@@ -124,7 +127,7 @@ object InvoiceJson {
             }
         }
         val oldLines = rows("lines")
-        Invoice(
+        val invoice = Invoice(
             id = json.getString("id"), date = json.getString("date"), customer = item(json.getJSONObject("customer")),
             lines = oldLines.filterNot { it.item.isService },
             services = rows("services") + oldLines.filter { it.item.isService },
@@ -134,7 +137,10 @@ object InvoiceJson {
             vehiclePlate = json.optString("vehiclePlate"), repairDescription = json.optString("repairDescription"),
             accounting = InvoiceAccounting.fromJson(json.optJSONObject("accounting") ?: JSONObject()),
             remoteNumber = json.optString("remoteNumber"),
+            exchangePayload = json.optString("exchangePayload"),
         )
+        if (!json.has("exchangePayload") && invoice.status in setOf(InvoiceStatus.SENT,InvoiceStatus.SENDING,InvoiceStatus.UNCERTAIN))
+            invoice.copy(exchangePayload = legacyPayloadForMigration(invoice)) else invoice
     }
 }
 

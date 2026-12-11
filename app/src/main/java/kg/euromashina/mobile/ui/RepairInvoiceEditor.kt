@@ -45,12 +45,11 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
     var error by remember { mutableStateOf<String?>(null) }
     fun snapshot() = initial.copy(customer = customer ?: CatalogItem("",""),contract = contract,accounting = accounting,
         vehiclePlate = vehicle.trim(),repairDescription = repair.trim(),date = "${date}T00:00:00",comment = comment,
-        lines = lines, services = services, status = InvoiceStatus.DRAFT)
+        lines = lines, services = services, status = InvoiceStatus.DRAFT, exchangePayload = "")
     LaunchedEffect(customer?.id) { customer?.let(onLoadContracts) }
     LaunchedEffect(state.references,contract?.id) {
         val currency = state.references["Catalog_Валюты"].orEmpty().firstOrNull { it.code == "417" }?.id.orEmpty()
-        val type = state.references["Catalog_ТипыЦенНоменклатуры"].orEmpty().firstOrNull { it.id == accounting.priceType }
-        accounting = accounting.copy(currency = accounting.currency.ifBlank { currency },pricesIncludeTax = type?.attribute("ЦенаВключаетНалоги") == "true")
+        accounting = accounting.copy(currency = accounting.currency.ifBlank { currency })
     }
     LaunchedEffect(customer,contract,accounting,vehicle,repair,date,comment,lines,services) { draft = InvoiceJson.encode(snapshot()) }
     val editingItem = product
@@ -115,12 +114,7 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
         }
         OutlinedTextField(comment,{comment=it},label={Text("Комментарий")},modifier=Modifier.fillMaxWidth())
         val invoice=snapshot()
-        val totals=invoiceAmounts(invoice)
-        if(accounting.vatPercent.isBlank() || (lines.isNotEmpty() && accounting.goodsPercent.isBlank()) || (services.isNotEmpty() && accounting.servicePercent.isBlank()))
-            Text("Налоги не заполнены. Итог предварительный.",color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
-        Text("Детали и работы: ${invoice.subtotal.money()} KGS")
-        Text("НДС: ${totals.vat.money()} · НСП: ${totals.salesTax.money()} KGS")
-        Text("Итого: ${totals.total.money()} KGS",style=MaterialTheme.typography.titleLarge)
+        Text("Итого: ${invoice.total.money()} KGS",style=MaterialTheme.typography.titleLarge)
         Text("В 1С отправляется непроведённый счёт. Акт оформляется стандартными средствами 1С.",style=MaterialTheme.typography.bodySmall)
         error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
         Button(onClick={runCatching { java.time.LocalDate.parse(date); invoice.validate() }.onSuccess{onSave(invoice)}.onFailure{error=it.message?:"Проверьте данные"}},enabled=!state.busy,modifier=Modifier.fillMaxWidth()){Text("Сохранить черновик")}
@@ -133,7 +127,7 @@ fun RepairInvoiceEditor(state: AppState, existing: Invoice?, onLoadContracts: (C
         onRefresh={onLoadContracts(selected)},onPick={item->
             contract=item
             accounting=accounting.copy(organization=item?.attribute("Организация_Key").orEmpty(),priceType=item?.attribute("ТипЦен_Key").orEmpty(),
-                vat=item?.attribute("СтавкаНДС_Key").orEmpty(),goodsTax=item?.attribute("СтавкаНСПТовары_Key").orEmpty(),serviceTax=item?.attribute("СтавкаНСПУслуги_Key").orEmpty(),bank="",vatPercent="",goodsPercent="",servicePercent="")
+                bank="")
             contractPicker=false
         },onDismiss={contractPicker=false}) }
     if(productPicker) CatalogPickerDialog(CatalogKind.PRODUCTS,remember(state.products,serviceSection){invoiceCatalog(state.products,serviceSection)},!state.busy,{productPicker=false},onPick={

@@ -32,6 +32,7 @@ class InvoiceExchangeTest {
         override fun get(target: URI,authorization: String?,accept: String): ODataResponse {
             if(target.path.endsWith("\$metadata"))return ODataResponse(200,metadata)
             if(target.path.endsWith(INVOICE_ENTITY))return ODataResponse(200,JSONObject().put("value",JSONArray().apply{stored?.let{put(it)}}).toString())
+            assertFalse(target.path.contains("Catalog_Ставки"))
             val query=URLDecoder.decode(target.rawQuery,"UTF-8")
             val key=Regex("Ref_Key eq guid'([^']+)'").find(query)!!.groupValues[1]
             val row=JSONObject().put("Ref_Key",key).put("DeletionMark",false).put("Description","Элемент").put("Code","417")
@@ -63,7 +64,7 @@ class InvoiceExchangeTest {
         assertEquals(1,payload.getJSONArray("Товары").length());assertEquals(1,payload.getJSONArray("Услуги").length())
         assertTrue(payload.getJSONArray("Услуги").getJSONObject(0).getString("ДополнительныеСведения").contains("288 AR; Замер давления"))
         assertTrue(payload.getString("Комментарий").contains(invoiceMarker(invoice())))
-        assertEquals("5814.00",result.total.money())
+        assertEquals("5100.00",result.total.money())
         assertEquals(result,InvoiceJson.decode(InvoiceJson.encode(result)))
     }
 
@@ -91,11 +92,50 @@ class InvoiceExchangeTest {
         assertEquals(InvoiceStatus.ERROR,sender.send(invoice().copy(vehiclePlate="")).status);assertEquals(1,server.posts)
     }
 
-    @Test fun documentTaxTotalsMatchActAndIncludedPricesAreNotTaxedTwice() {
-        val example=invoice().copy(lines=listOf(invoice().lines.single().copy(price=BigDecimal("306760.33"))),services=emptyList())
-        assertEquals("36811.24",invoiceAmounts(example).vat.money());assertEquals("6135.21",invoiceAmounts(example).salesTax.money());assertEquals("349706.78",example.total.money())
-        val included=example.copy(accounting=example.accounting.copy(pricesIncludeTax=true))
-        assertEquals("306760.33",included.total.money())
+    @Test fun totalsIgnoreLegacyTaxSettingsAndSendingDoesNotRequireRates() {
+        val original=invoice()
+        assertEquals("5100.00",original.total.money())
+        assertEquals("5100.00",original.copy(accounting=original.accounting.copy(pricesIncludeTax=true)).total.money())
+        val noRates=original.copy(accounting=original.accounting.copy(vat="",goodsTax="",serviceTax="",vatPercent="",goodsPercent="",servicePercent=""))
+        val payload=invoicePayload(noRates)
+        assertEquals("5100.00",payload.get("СуммаДокумента").toString().toBigDecimal().money())
+        assertEquals(EMPTY_REF,payload.getString("СтавкаНДС_Key"))
+        assertEquals(EMPTY_REF,payload.getString("СтавкаНСП_Key"))
+        assertEquals(EMPTY_REF,payload.getString("СтавкаНСПУслуги_Key"))
+        for(section in listOf("Товары","Услуги")) {
+            val line=payload.getJSONArray(section).getJSONObject(0)
+            assertEquals(0,line.get("СуммаНДС").toString().toBigDecimal().signum())
+            assertEquals(0,line.get("СуммаНСП").toString().toBigDecimal().signum())
+            assertEquals(EMPTY_REF,line.getString("СтавкаНСП_Key"))
+            assertEquals(line.get("Сумма").toString(),line.get("Всего").toString())
+        }
+        val server=Server()
+        assertEquals(InvoiceStatus.SENT,InvoiceSender(server.client()){}.send(noRates).status)
+        assertTrue(EXCHANGE_CATALOGS.none{it.contains("Ставки")})
+    }
+
+    @Test fun oldUnsentDraftNowUsesOnlyLineAmounts() {
+        val json=JSONObject(InvoiceJson.encode(invoice())).apply{remove("exchangePayload")}
+        val draft=InvoiceJson.decode(json.toString())
+        assertEquals("5100.00",draft.total.money())
+        assertEquals("5100.00",invoicePayload(draft).get("СуммаДокумента").toString().toBigDecimal().money())
+    }
+
+    @Test fun oldSentTotalAndLostReplyCanStillBeReconciled() {
+        fun old(status: InvoiceStatus)=JSONObject(InvoiceJson.encode(invoice().copy(status=status))).apply{remove("exchangePayload")}.toString()
+        val sent=InvoiceJson.decode(old(InvoiceStatus.SENT))
+        assertEquals("5814.00",sent.total.money())
+        assertEquals(sent,InvoiceJson.decode(InvoiceJson.encode(sent)))
+        val pending=InvoiceJson.decode(old(InvoiceStatus.UNCERTAIN))
+        val remote=invoicePayload(invoice()).put("Ref_Key",id(30)).put("Number","OLD-1").put("СуммаДокумента",5814)
+            .put("СтавкаНДС_Key",id(6)).put("СтавкаНСП_Key",id(7)).put("СтавкаНСПУслуги_Key",id(8))
+        remote.getJSONArray("Товары").getJSONObject(0).put("СуммаНДС",120).put("СуммаНСП",20).put("Всего",1140).put("СтавкаНСП_Key",id(7))
+        remote.getJSONArray("Услуги").getJSONObject(0).put("СуммаНДС",492).put("СуммаНСП",82).put("Всего",4674).put("СтавкаНСП_Key",id(8))
+        val server=Server().apply{stored=remote}
+        val result=InvoiceSender(server.client()){}.send(pending)
+        assertEquals(InvoiceStatus.SENT,result.status)
+        assertEquals("5814.00",result.total.money())
+        assertEquals(0,server.posts)
     }
 
     @Test fun changedContractPriceTypeAndManualPricesAreRejected() {

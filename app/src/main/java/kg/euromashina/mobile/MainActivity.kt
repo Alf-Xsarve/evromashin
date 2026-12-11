@@ -147,7 +147,6 @@ internal fun WorkspaceScreen(state: AppState, model: AppViewModel) {
                     if (rows.isEmpty()) Text("Не добавлены")
                     rows.forEach { line -> Text("${line.workDescription.ifBlank { line.item.name }}\n${line.quantity.toPlainString()} ${if (line.hourly) "ч" else "ед."} × ${line.price.money()} = ${line.total.money()}") }
                 }
-                Text("НДС: ${invoiceAmounts(invoice).vat.money()} · НСП: ${invoiceAmounts(invoice).salesTax.money()}")
                 Text("Итого: ${invoice.total.money()}", fontWeight = FontWeight.Bold)
                 if (invoice.comment.isNotBlank()) Text(invoice.comment)
             } }, confirmButton = { TextButton(onClick = { detail = null }) { Text("Закрыть") } },

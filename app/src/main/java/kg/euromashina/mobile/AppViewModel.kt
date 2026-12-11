@@ -205,7 +205,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         val old = withContext(Dispatchers.IO) { database.invoices().firstOrNull { it.id == invoice.id } }
         check(old == null || old.status in setOf(InvoiceStatus.DRAFT,InvoiceStatus.ERROR)) { "Отправленный или неподтверждённый счёт нельзя изменить" }
         invoice.validate()
-        withContext(Dispatchers.IO) { database.save(invoice.copy(status = InvoiceStatus.DRAFT, message = "")) }
+        withContext(Dispatchers.IO) { database.save(invoice.copy(status = InvoiceStatus.DRAFT, message = "", exchangePayload = "")) }
         reload(); onSaved()
     }
 

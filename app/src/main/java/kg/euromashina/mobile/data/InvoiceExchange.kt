@@ -3,11 +3,10 @@ package kg.euromashina.mobile.data
 import org.json.JSONObject
 import org.json.JSONArray
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 const val INVOICE_ENTITY = "Document_СчетНаОплатуПокупателю"
 const val PRICES_ENTITY = "InformationRegister_ЦеныНоменклатуры"
-val EXCHANGE_CATALOGS = listOf("Catalog_Организации", "Catalog_Склады", "Catalog_БанковскиеСчета", "Catalog_Валюты", "Catalog_СтавкиНДС", "Catalog_СтавкиНСП", "Catalog_ТипыЦенНоменклатуры")
+val EXCHANGE_CATALOGS = listOf("Catalog_Организации", "Catalog_Склады", "Catalog_БанковскиеСчета", "Catalog_Валюты", "Catalog_ТипыЦенНоменклатуры")
 
 data class InvoiceAccounting(
     val organization: String = "", val warehouse: String = "", val bank: String = "", val currency: String = "",
@@ -34,22 +33,6 @@ data class PriceQuote(val item: String, val organization: String, val priceType:
         j.optString("rate","1").toBigDecimal(),j.optString("multiplicity","1").toBigDecimal(),j.optString("asOfDate",j.getString("period").take(10))) }
 }
 
-data class LineAmounts(val sum: BigDecimal, val vat: BigDecimal, val salesTax: BigDecimal, val total: BigDecimal)
-data class InvoiceAmounts(val vat: BigDecimal, val salesTax: BigDecimal, val total: BigDecimal)
-private fun BigDecimal.roundMoney() = setScale(2, RoundingMode.HALF_UP)
-fun lineAmounts(line: InvoiceLine, accounting: InvoiceAccounting, service: Boolean): LineAmounts {
-    val amount = line.total
-    val vatRate = parseDecimal(accounting.vatPercent) ?: BigDecimal.ZERO
-    val salesRate = parseDecimal(if (service) accounting.servicePercent else accounting.goodsPercent) ?: BigDecimal.ZERO
-    val divisor = if (accounting.pricesIncludeTax) BigDecimal(100) + vatRate + salesRate else BigDecimal(100)
-    val vat = amount.multiply(vatRate).divide(divisor, 2, RoundingMode.HALF_UP)
-    val sales = amount.multiply(salesRate).divide(divisor, 2, RoundingMode.HALF_UP)
-    return LineAmounts(amount, vat, sales, if (accounting.pricesIncludeTax) amount else amount + vat + sales)
-}
-fun invoiceAmounts(invoice: Invoice): InvoiceAmounts {
-    val amounts = invoice.lines.map { lineAmounts(it, invoice.accounting, false) } + invoice.services.map { lineAmounts(it, invoice.accounting, true) }
-    return InvoiceAmounts(amounts.sumOf { it.vat }, amounts.sumOf { it.salesTax }, amounts.sumOf { it.total })
-}
 fun invoiceMarker(invoice: Invoice) = "EMID-${invoice.id}"
 fun validateForSending(invoice: Invoice) {
     invoice.validate()
@@ -59,14 +42,9 @@ fun validateForSending(invoice: Invoice) {
     require(invoice.vehiclePlate.isNotBlank() && invoice.repairDescription.isNotBlank()) { "Заполните госномер и описание ремонта" }
     val a = invoice.accounting
     fun ref(value: String, label: String) { require(ODataClient.GUID.matches(value) && value != EMPTY_REF) { "Выберите: $label" } }
-    ref(invoice.customer.id,"контрагент"); ref(a.organization,"организация"); ref(a.currency,"валюта KGS"); ref(a.bank,"банковский счёт"); ref(a.priceType,"тип цен из договора"); ref(a.vat,"ставка НДС")
-    if (invoice.lines.isNotEmpty()) { ref(a.warehouse,"склад"); ref(a.goodsTax,"ставка НСП для деталей") }
-    if (invoice.services.isNotEmpty()) ref(a.serviceTax,"ставка НСП для услуг")
+    ref(invoice.customer.id,"контрагент"); ref(a.organization,"организация"); ref(a.currency,"валюта KGS"); ref(a.bank,"банковский счёт"); ref(a.priceType,"тип цен из договора")
+    if (invoice.lines.isNotEmpty()) ref(a.warehouse,"склад")
     require(invoice.contract.attribute("Организация_Key").equals(a.organization,true) && invoice.contract.attribute("ТипЦен_Key").equals(a.priceType,true)) { "Организация и тип цен должны соответствовать договору" }
-    for (value in listOf(a.vatPercent) + (if (invoice.lines.isNotEmpty()) listOf(a.goodsPercent) else emptyList()) + (if (invoice.services.isNotEmpty()) listOf(a.servicePercent) else emptyList())) {
-        val percent = parseDecimal(value)
-        require(percent != null && percent >= BigDecimal.ZERO && percent <= BigDecimal(100)) { "Укажите проценты НДС и НСП из настроек 1С" }
-    }
     (invoice.lines + invoice.services).forEach { line ->
         ref(line.item.id,"номенклатура")
         val q = line.quote
@@ -77,24 +55,51 @@ fun validateForSending(invoice: Invoice) {
 }
 fun invoicePayload(invoice: Invoice): JSONObject {
     validateForSending(invoice)
+    return buildInvoicePayload(invoice)
+}
+
+private fun buildInvoicePayload(invoice: Invoice): JSONObject {
     val a = invoice.accounting
     fun rows(lines: List<InvoiceLine>, service: Boolean) = JSONArray().apply {
         lines.forEachIndexed { index, line ->
-            val totals = lineAmounts(line,a,service)
             put(JSONObject().put("LineNumber",index+1).put("Номенклатура_Key",line.item.id).put("Количество",line.quantity).put("Цена",line.price)
-                .put("Сумма",totals.sum).put("СуммаНДС",totals.vat).put("СуммаНСП",totals.salesTax).put("Всего",totals.total)
-                .put("СтавкаНСП_Key",if (service) a.serviceTax else a.goodsTax).put("ПроцентСкидкиНаценки",0).put("СуммаСкидки",0).apply {
+                .put("Сумма",line.total).put("СуммаНДС",0).put("СуммаНСП",0).put("Всего",line.total)
+                .put("СтавкаНСП_Key",EMPTY_REF).put("ПроцентСкидкиНаценки",0).put("СуммаСкидки",0).apply {
                     if (service) put("ДополнительныеСведения",listOf(invoice.vehiclePlate,line.workDescription.ifBlank { line.item.name },
                         if (line.hourly) "${line.quantity.toPlainString()} ч × ${line.price.money()} KGS/ч" else "").filter { it.isNotBlank() }.joinToString("; "))
                 })
         }
     }
     return JSONObject().put("Date",invoice.date).put("Posted",false).put("Организация_Key",a.organization).put("Склад_Key",a.warehouse.ifBlank { EMPTY_REF })
-        .put("Контрагент_Key",invoice.customer.id).put("ДоговорКонтрагента_Key",invoice.contract!!.id).put("БанковскийСчет_Key",a.bank)
-        .put("ВалютаДокумента_Key",a.currency).put("Курс",1).put("Кратность",1).put("СтавкаНДС_Key",a.vat)
-        .put("СтавкаНСП_Key",a.goodsTax.ifBlank { EMPTY_REF }).put("СтавкаНСПУслуги_Key",a.serviceTax.ifBlank { EMPTY_REF })
-        .put("БезналичныйРасчет",a.cashless).put("СуммаВключаетНалоги",a.pricesIncludeTax).put("МестоПоставки","КР")
+        .put("Контрагент_Key",invoice.customer.id).put("ДоговорКонтрагента_Key",invoice.contract?.id ?: EMPTY_REF).put("БанковскийСчет_Key",a.bank)
+        .put("ВалютаДокумента_Key",a.currency).put("Курс",1).put("Кратность",1).put("СтавкаНДС_Key",EMPTY_REF)
+        .put("СтавкаНСП_Key",EMPTY_REF).put("СтавкаНСПУслуги_Key",EMPTY_REF)
+        .put("БезналичныйРасчет",a.cashless).put("СуммаВключаетНалоги",false).put("МестоПоставки","КР")
         .put("ВыводитьДоговорВПФ",true).put("ВыводитьКомментарийВПФ",true).put("ТочностьЦены",2)
         .put("Комментарий",listOf(invoiceMarker(invoice),"Госномер: ${invoice.vehiclePlate}",invoice.repairDescription,invoice.comment).filter { it.isNotBlank() }.joinToString("\n"))
-        .put("СуммаДокумента",invoice.total).put("Товары",rows(invoice.lines,false)).put("Услуги",rows(invoice.services,true))
+        .put("СуммаДокумента",invoice.subtotal).put("Товары",rows(invoice.lines,false)).put("Услуги",rows(invoice.services,true))
+}
+
+/** Freeze the old wire representation only when reading an already attempted 0.7 document.
+ * New drafts and all new POSTs never use the legacy tax calculation. */
+internal fun legacyPayloadForMigration(invoice: Invoice): String {
+    val payload = buildInvoicePayload(invoice)
+    val a = invoice.accounting
+    var total = BigDecimal.ZERO
+    listOf("Товары" to invoice.lines,"Услуги" to invoice.services).forEach { (section,lines) ->
+        lines.forEachIndexed { index,line ->
+            val vatRate = parseDecimal(a.vatPercent) ?: BigDecimal.ZERO
+            val salesRate = parseDecimal(if(section == "Услуги") a.servicePercent else a.goodsPercent) ?: BigDecimal.ZERO
+            val divisor = if(a.pricesIncludeTax) BigDecimal(100)+vatRate+salesRate else BigDecimal(100)
+            val vat = line.total.multiply(vatRate).divide(divisor,2,java.math.RoundingMode.HALF_UP)
+            val sales = line.total.multiply(salesRate).divide(divisor,2,java.math.RoundingMode.HALF_UP)
+            val amount = if(a.pricesIncludeTax) line.total else line.total+vat+sales
+            payload.getJSONArray(section).getJSONObject(index).put("СуммаНДС",vat).put("СуммаНСП",sales).put("Всего",amount)
+                .put("СтавкаНСП_Key",if(section == "Услуги") a.serviceTax else a.goodsTax)
+            total += amount
+        }
+    }
+    return payload.put("СтавкаНДС_Key",a.vat).put("СтавкаНСП_Key",a.goodsTax.ifBlank { EMPTY_REF })
+        .put("СтавкаНСПУслуги_Key",a.serviceTax.ifBlank { EMPTY_REF }).put("СуммаВключаетНалоги",a.pricesIncludeTax)
+        .put("СуммаДокумента",total).toString()
 }

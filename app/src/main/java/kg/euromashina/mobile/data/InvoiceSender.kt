@@ -8,10 +8,13 @@ class InvoiceSender(private val client: ODataClient, private val save: (Invoice)
     fun send(invoice: Invoice): Invoice {
         if (invoice.status == InvoiceStatus.SENT) return invoice
         var posted = false
+        var payloadSnapshot = invoice.exchangePayload
         fun finish(status: InvoiceStatus, message: String, remote: JSONObject? = null): Invoice = invoice.copy(status = status, message = message,
-            remoteId = remote?.optString("Ref_Key") ?: invoice.remoteId, remoteNumber = remote?.optString("Number") ?: invoice.remoteNumber).also(save)
+            exchangePayload = payloadSnapshot, remoteId = remote?.optString("Ref_Key") ?: invoice.remoteId, remoteNumber = remote?.optString("Number") ?: invoice.remoteNumber).also(save)
         return try {
-            val payload = invoicePayload(invoice)
+            val payload = if (invoice.status in setOf(InvoiceStatus.SENDING,InvoiceStatus.UNCERTAIN) && payloadSnapshot.isNotBlank())
+                JSONObject(payloadSnapshot) else invoicePayload(invoice)
+            payloadSnapshot = payload.toString()
             val existing = client.findInvoice(invoiceMarker(invoice))
             if (existing.isNotEmpty()) {
                 if (existing.size == 1 && matches(existing.single(), payload)) finish(InvoiceStatus.SENT,"Подтверждено в 1С",existing.single())
@@ -20,7 +23,7 @@ class InvoiceSender(private val client: ODataClient, private val save: (Invoice)
                 finish(InvoiceStatus.UNCERTAIN,"Документ пока не найден. Повторное создание заблокировано до проверки в 1С")
             } else {
                 validateReferences(invoice)
-                save(invoice.copy(status = InvoiceStatus.SENDING,message = "Отправка в 1С"))
+                save(invoice.copy(status = InvoiceStatus.SENDING,message = "Отправка в 1С",exchangePayload = payloadSnapshot))
                 posted = true
                 client.createInvoice(payload)
                 val confirmed = client.findInvoice(invoiceMarker(invoice))
@@ -50,10 +53,7 @@ class InvoiceSender(private val client: ODataClient, private val save: (Invoice)
         val bank = record("Catalog_БанковскиеСчета",a.bank)
         require(bank.optString("Owner").equals(a.organization,true) && bank.optString("Owner_Type").endsWith("Catalog_Организации") && !bank.optBoolean("ВАрхиве")) { "Банковский счёт должен принадлежать организации" }
         if (invoice.lines.isNotEmpty()) require(!record("Catalog_Склады",a.warehouse).optBoolean("IsFolder")) { "Выберите склад, а не папку" }
-        record("Catalog_СтавкиНДС",a.vat)
-        if (invoice.lines.isNotEmpty()) record("Catalog_СтавкиНСП",a.goodsTax)
-        if (invoice.services.isNotEmpty()) record("Catalog_СтавкиНСП",a.serviceTax)
-        require(record("Catalog_ТипыЦенНоменклатуры",a.priceType).optBoolean("ЦенаВключаетНалоги") == a.pricesIncludeTax) { "Режим налогов должен соответствовать типу цен договора" }
+        record("Catalog_ТипыЦенНоменклатуры",a.priceType)
         (invoice.lines + invoice.services).distinctBy { it.item.id }.forEach { line ->
             val raw = record(CatalogKind.PRODUCTS.entity,line.item.id)
             require(!raw.optBoolean("IsFolder") && raw.optBoolean("Услуга") == line.item.isService) { "Изменился вид номенклатуры ${line.item.name}" }

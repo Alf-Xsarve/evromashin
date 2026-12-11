@@ -79,6 +79,11 @@ class CatalogFlowTest {
     @Test fun createInvoiceUsingFolderPickerAndSelectionFromCard() {
         demo()
         compose.onNodeWithText("Создать счёт").performClick()
+        compose.onNodeWithText("Реквизиты 1С").performScrollTo().performClick()
+        compose.onNodeWithText("НДС",substring=true).assertDoesNotExist()
+        compose.onNodeWithText("НСП",substring=true).assertDoesNotExist()
+        compose.onNodeWithText("Скрыть реквизиты 1С").performScrollTo().performClick()
+        compose.onNodeWithText("Выбрать контрагента").performScrollTo()
         compose.onNodeWithText("Выбрать контрагента").performClick()
         awaitTag("catalog-item-demo-buyers")
         compose.onNodeWithTag("catalog-item-demo-buyers").performClick()
@@ -120,6 +125,9 @@ class CatalogFlowTest {
         screenshot("invoice-work.png")
         compose.onNodeWithText("Добавить", substring = false).performClick()
         compose.onNodeWithText("Услуги", substring = false).performScrollTo()
+        compose.onNodeWithText("НДС",substring=true).assertDoesNotExist()
+        compose.onNodeWithText("НСП",substring=true).assertDoesNotExist()
+        compose.onNodeWithText("Итого: 600.25 KGS").performScrollTo().assertIsDisplayed()
         screenshot("invoice-sections.png")
         compose.onNodeWithText("Сохранить черновик").performScrollTo().performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Счета на оплату").fetchSemanticsNodes().isNotEmpty() }
