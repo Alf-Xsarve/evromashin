@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcssch="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	
+	
+	<AutoCommandBar name="КоманднаяПанель" id="-1"/>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<Button name="ВыбратьПользователя" id="1">
+			<Type>UsualButton</Type>
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выбрать мобильного пользователя</v8:content>
+				</v8:item>
+			</Title>
+			<CommandName>Form.Command.ВыбратьПользователя</CommandName>
+		</Button>
+		<InputField name="ИмяПользователя" id="2">
+			<DataPath>ИмяПользователя</DataPath>
+			<ReadOnly>true</ReadOnly>
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Пользователь</v8:content>
+				</v8:item>
+			</Title>
+		</InputField>
+		<Button name="Загрузить" id="3">
+			<Type>UsualButton</Type>
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Перечитать</v8:content>
+				</v8:item>
+			</Title>
+			<CommandName>Form.Command.Загрузить</CommandName>
+		</Button>
+		<Button name="Сохранить" id="4">
+			<Type>UsualButton</Type>
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сохранить настройки</v8:content>
+				</v8:item>
+			</Title>
+			<CommandName>Form.Command.Сохранить</CommandName>
+		</Button>
+		<Pages name="Страницы" id="23">
+			<ChildItems>
+				<Page name="СтраницаНоменклатура" id="13">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Настройки номенклатуры</v8:content>
+						</v8:item>
+					</Title>
+					<ChildItems>
+						<InputField name="ГруппаНоменклатуры" id="5">
+							<DataPath>ГруппаНоменклатуры</DataPath>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Папка справочника</v8:content>
+								</v8:item>
+							</Title>
+							<Events>
+								<Event name="OnChange">НастройкаИзменена</Event>
+							</Events>
+						</InputField>
+						<CheckBox name="ВложенныеНоменклатура" id="6">
+							<DataPath>ВложенныеНоменклатура</DataPath>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Включать вложенные группы</v8:content>
+								</v8:item>
+							</Title>
+							<Events>
+								<Event name="OnChange">НастройкаИзменена</Event>
+							</Events>
+						</CheckBox>
+						<Button name="ОбновитьНоменклатура" id="7">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Обновить список из папки</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.ОбновитьНоменклатура</CommandName>
+						</Button>
+						<Button name="ДобавитьНоменклатура" id="8">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Добавить элемент из корня</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.ДобавитьНоменклатура</CommandName>
+						</Button>
+						<Button name="УдалитьНоменклатура" id="9">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Удалить выбранную ручную строку</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.УдалитьНоменклатура</CommandName>
+						</Button>
+						<Table name="Номенклатура" id="12">
+							<DataPath>Номенклатура</DataPath>
+							<ReadOnly>true</ReadOnly>
+							<AutoInsertNewRow>false</AutoInsertNewRow>
+							<ChildItems>
+								<InputField name="НоменклатураЭлемент" id="10">
+									<DataPath>Номенклатура.Элемент</DataPath>
+									<Title>
+										<v8:item>
+											<v8:lang>ru</v8:lang>
+											<v8:content>Элемент</v8:content>
+										</v8:item>
+									</Title>
+								</InputField>
+								<CheckBox name="НоменклатураВручную" id="11">
+									<DataPath>Номенклатура.Вручную</DataPath>
+									<Title>
+										<v8:item>
+											<v8:lang>ru</v8:lang>
+											<v8:content>Добавлен вручную</v8:content>
+										</v8:item>
+									</Title>
+								</CheckBox>
+							</ChildItems>
+						</Table>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаКонтрагенты" id="22">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Настройки контрагентов</v8:content>
+						</v8:item>
+					</Title>
+					<ChildItems>
+						<InputField name="ГруппаКонтрагентов" id="14">
+							<DataPath>ГруппаКонтрагентов</DataPath>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Папка справочника</v8:content>
+								</v8:item>
+							</Title>
+							<Events>
+								<Event name="OnChange">НастройкаИзменена</Event>
+							</Events>
+						</InputField>
+						<CheckBox name="ВложенныеКонтрагенты" id="15">
+							<DataPath>ВложенныеКонтрагенты</DataPath>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Включать вложенные группы</v8:content>
+								</v8:item>
+							</Title>
+							<Events>
+								<Event name="OnChange">НастройкаИзменена</Event>
+							</Events>
+						</CheckBox>
+						<Button name="ОбновитьКонтрагенты" id="16">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Обновить список из папки</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.ОбновитьКонтрагенты</CommandName>
+						</Button>
+						<Button name="ДобавитьКонтрагенты" id="17">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Добавить элемент из корня</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.ДобавитьКонтрагенты</CommandName>
+						</Button>
+						<Button name="УдалитьКонтрагенты" id="18">
+							<Type>UsualButton</Type>
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Удалить выбранную ручную строку</v8:content>
+								</v8:item>
+							</Title>
+							<CommandName>Form.Command.УдалитьКонтрагенты</CommandName>
+						</Button>
+						<Table name="Контрагенты" id="21">
+							<DataPath>Контрагенты</DataPath>
+							<ReadOnly>true</ReadOnly>
+							<AutoInsertNewRow>false</AutoInsertNewRow>
+							<ChildItems>
+								<InputField name="КонтрагентыЭлемент" id="19">
+									<DataPath>Контрагенты.Элемент</DataPath>
+									<Title>
+										<v8:item>
+											<v8:lang>ru</v8:lang>
+											<v8:content>Элемент</v8:content>
+										</v8:item>
+									</Title>
+								</InputField>
+								<CheckBox name="КонтрагентыВручную" id="20">
+									<DataPath>Контрагенты.Вручную</DataPath>
+									<Title>
+										<v8:item>
+											<v8:lang>ru</v8:lang>
+											<v8:content>Добавлен вручную</v8:content>
+										</v8:item>
+									</Title>
+								</CheckBox>
+							</ChildItems>
+						</Table>
+					</ChildItems>
+				</Page>
+			</ChildItems>
+		</Pages>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="НастройкаИдентификатор" id="1">
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ИмяПользователя" id="2">
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ГруппаНоменклатуры" id="3">
+			<Type>
+				<v8:Type>cfg:CatalogRef.Номенклатура</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ВложенныеНоменклатура" id="4">
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="Номенклатура" id="5">
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Элемент" id="1">
+					<Type>
+						<v8:Type>cfg:CatalogRef.Номенклатура</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Вручную" id="2">
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Представление" id="3">
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+		<Attribute name="ГруппаКонтрагентов" id="6">
+			<Type>
+				<v8:Type>cfg:CatalogRef.Контрагенты</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ВложенныеКонтрагенты" id="7">
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="Контрагенты" id="8">
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Элемент" id="1">
+					<Type>
+						<v8:Type>cfg:CatalogRef.Контрагенты</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Вручную" id="2">
+					<Type>
+						<v8:Type>xs:boolean</v8:Type>
+					</Type>
+				</Column>
+				<Column name="Представление" id="3">
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+	</Attributes>
+	<Commands>
+		<Command name="ВыбратьПользователя" id="1">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ВыбратьПользователя</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ВыбратьПользователя</Action>
+		</Command>
+		<Command name="Загрузить" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить</v8:content>
+				</v8:item>
+			</Title>
+			<Action>Загрузить</Action>
+		</Command>
+		<Command name="Сохранить" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сохранить</v8:content>
+				</v8:item>
+			</Title>
+			<Action>Сохранить</Action>
+		</Command>
+		<Command name="ОбновитьНоменклатура" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ОбновитьНоменклатура</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ОбновитьНоменклатура</Action>
+		</Command>
+		<Command name="ДобавитьНоменклатура" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ДобавитьНоменклатура</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ДобавитьНоменклатура</Action>
+		</Command>
+		<Command name="УдалитьНоменклатура" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>УдалитьНоменклатура</v8:content>
+				</v8:item>
+			</Title>
+			<Action>УдалитьНоменклатура</Action>
+		</Command>
+		<Command name="ОбновитьКонтрагенты" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ОбновитьКонтрагенты</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ОбновитьКонтрагенты</Action>
+		</Command>
+		<Command name="ДобавитьКонтрагенты" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>ДобавитьКонтрагенты</v8:content>
+				</v8:item>
+			</Title>
+			<Action>ДобавитьКонтрагенты</Action>
+		</Command>
+		<Command name="УдалитьКонтрагенты" id="9">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>УдалитьКонтрагенты</v8:content>
+				</v8:item>
+			</Title>
+			<Action>УдалитьКонтрагенты</Action>
+		</Command>
+	</Commands>
+</Form>
