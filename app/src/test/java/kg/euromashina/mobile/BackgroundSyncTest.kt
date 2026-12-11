@@ -24,7 +24,8 @@ class BackgroundSyncTest {
             when {
                 uri.path.endsWith("\$metadata")->ODataResponse(200,metadata)
                 auth==null->ODataResponse(401,"")
-                uri.rawQuery.contains("top=0")->ODataResponse(200,"""{"value":[]}""")
+                uri.path.endsWith("/hs/mobile-settings/settings")->ODataResponse(200,"""{"schemaVersion":2,"settingsId":"30000000-0000-0000-0000-000000000099","products":[],"customers":[]}""")
+                uri.rawQuery.orEmpty().contains("top=0")->ODataResponse(200,"""{"value":[]}""")
                 else->{entered.countDown();release.await(5,TimeUnit.SECONDS);ODataResponse(200,"""{"value":[]}""")}
             }
         })}
@@ -58,6 +59,7 @@ class BackgroundSyncTest {
             when {
                 uri.path.endsWith("\$metadata")->ODataResponse(200,metadata)
                 auth==null->ODataResponse(401,"")
+                uri.path.endsWith("/hs/mobile-settings/settings")->ODataResponse(200,"""{"schemaVersion":2,"settingsId":"30000000-0000-0000-0000-000000000099","products":[],"customers":[]}""")
                 query.contains("Description eq 'Услуга покупка'")->response(productRoot,"Услуга покупка")
                 query.contains("Description eq 'Покупатели'")->response(buyerRoot,"Покупатели")
                 else->ODataResponse(200,"""{"value":[]}""")

@@ -132,6 +132,38 @@ class ODataClient(
         return result.values.toList()
     }
 
+    /** Personal lists are resolved by 1C from the authenticated information-base user. */
+    fun mobileSettings(): MobileCatalogSettings {
+        val endpoint = URI(base.toASCIIString().removeSuffix("odata/standard.odata/") + "hs/mobile-settings/settings")
+        val anonymous = transport.get(endpoint, null, "application/json")
+        if (anonymous.status in 200..299) error("HTTP-сервис настроек разрешает вход без проверки пользователя. Проверьте публикацию 1С")
+        if (anonymous.status != 401 && anonymous.status != 403) throw MobileSettingsException(anonymous.status)
+        val response = transport.get(endpoint, authorization, "application/json")
+        if (response.status !in 200..299) throw MobileSettingsException(response.status)
+        return MobileCatalogSettings.parse(response.body)
+    }
+
+    fun permittedCatalog(entity: String, ids: Set<String>, schema: ODataSchema, onProgress: (Int) -> Unit = {}): List<CatalogItem> {
+        require(entity in setOf(CatalogKind.PRODUCTS.entity, CatalogKind.CUSTOMERS.entity))
+        require(ids.size <= 100_000 && ids.all { GUID.matches(it) && it != EMPTY_REF })
+        val fields = schema.fields[entity] ?: error("В OData не опубликован $entity")
+        val select = listOf("Ref_Key", "Description", "Code", "IsFolder", "DeletionMark", "Артикул", "ИНН", "НаименованиеПолное", "КодПоОКПО", "Услуга").filter { it in fields }
+        require("Ref_Key" in fields && "Description" in fields) { "Не опубликованы основные поля $entity" }
+        if (entity == CatalogKind.PRODUCTS.entity) require("Услуга" in fields) { "Опубликуйте признак Услуга номенклатуры для разделения деталей и работ" }
+        val result = linkedMapOf<String, CatalogItem>()
+        for (batch in ids.toList().chunked(20)) {
+            val allowed = batch.toSet()
+            val filter = batch.joinToString(" or ", "(", ")") { "Ref_Key eq guid'$it'" } + if ("DeletionMark" in fields) " and DeletionMark eq false" else ""
+            for (raw in pagedRows(entity, select, filter, "Description,Ref_Key")) {
+                val item = CatalogItem.fromOData(raw)
+                check(item.id.lowercase() in allowed) { "1С вернула элемент вне персональных настроек" }
+                if (!item.isFolder && !item.attribute("DeletionMark").equals("true", true)) result[item.id.lowercase()] = item.copy(parentId = "")
+            }
+            onProgress(result.size)
+        }
+        return result.values.toList()
+    }
+
     fun buyers(schema: ODataSchema, onProgress: (Int) -> Unit = {}): List<CatalogItem> = folderTree(CatalogKind.CUSTOMERS.entity, "Покупатели", schema, onProgress)
 
     fun folderTree(entity: String, folderName: String, schema: ODataSchema, onProgress: (Int) -> Unit = {}): List<CatalogItem> {

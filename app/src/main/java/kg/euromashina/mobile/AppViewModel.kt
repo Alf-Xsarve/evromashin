@@ -86,7 +86,9 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         val settings = ConnectionSettings(url.trim(), username.trim())
         val client = clientFactory(settings, password)
         val schema = withContext(Dispatchers.IO) { client.authenticate() }
+        val personal = withContext(Dispatchers.IO) { client.mobileSettings() }
         openStore(client.identity.databaseName)
+        withContext(Dispatchers.IO) { database().restrictCatalogs(personal) }
         sessionClient = client
         preferences.edit().putString("url", settings.url).putString("username", settings.username).apply()
         mutable.value = mutable.value.copy(settings = settings, account = client.identity, demoMode = false,
@@ -150,8 +152,15 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         try {
             withContext(Dispatchers.IO) {
                 val schema = active.metadata(refresh = true)
-                val products = active.folderTree(CatalogKind.PRODUCTS.entity,"Услуга покупка",schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Номенклатура: $count") } }
-                val customers = active.buyers(schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Покупатели: $count") } }
+                val personal = active.mobileSettings()
+                ensureActive()
+                if (sessionClient !== active) return@withContext
+                database.restrictCatalogs(personal)
+                mutable.update { state -> if (sessionClient === active) state.copy(
+                    products = state.products.filter { it.id.lowercase() in personal.products },
+                    customers = state.customers.filter { it.id.lowercase() in personal.customers }) else state }
+                val products = active.permittedCatalog(CatalogKind.PRODUCTS.entity,personal.products,schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Номенклатура: $count") } }
+                val customers = active.permittedCatalog(CatalogKind.CUSTOMERS.entity,personal.customers,schema) { count -> if (sessionClient === active) mutable.update { it.copy(syncProgress = "Контрагенты: $count") } }
                 val references = EXCHANGE_CATALOGS.associateWith { active.references(it,schema) }
                 ensureActive()
                 database.replaceCatalogs(products,customers,references,emptyList())
@@ -160,7 +169,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             if (sessionClient === active) {
-                if (error is ODataException && error.status == 401) endSession()
+                if ((error is ODataException && error.status == 401) || (error is MobileSettingsException && error.status in setOf(401,403))) { endSession(); mutable.update { it.copy(message = readableError(error)) } }
                 else mutable.update { it.copy(syncError = readableError(error)) }
             }
         } finally {
@@ -315,7 +324,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
 
     private suspend fun reload() {
         val database = database()
-        val (snapshot, updatedAt) = withContext(Dispatchers.IO) { Triple(database.invoices(), folderCatalog(database.catalog("products"),"Услуга покупка"), buyersCatalog(database.catalog("customers"))) to database.lastCatalogSync() }
+        val (snapshot, updatedAt) = withContext(Dispatchers.IO) { Triple(database.invoices(), database.catalog("products"), database.catalog("customers")) to database.lastCatalogSync() }
         val references = withContext(Dispatchers.IO) { database.references() }
         mutable.update { it.copy(invoices = snapshot.first, products = snapshot.second, customers = snapshot.third, lastCatalogSync = updatedAt, references = references) }
     }
@@ -327,7 +336,7 @@ class AppViewModel @JvmOverloads constructor(application: Application,
             try { action() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
-                if (error is ODataException && error.status == 401) endSession()
+                if ((error is ODataException && error.status == 401) || (error is MobileSettingsException && error.status in setOf(401,403))) { endSession(); mutable.update { it.copy(message = readableError(error)) } }
                 mutable.value = mutable.value.copy(message = readableError(error))
             } finally { mutable.value = mutable.value.copy(busy = false, syncProgress = null) }
         }

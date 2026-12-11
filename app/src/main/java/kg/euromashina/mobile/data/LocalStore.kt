@@ -52,6 +52,20 @@ class LocalStore(context: Context, databaseName: String) : SQLiteOpenHelper(cont
         "catalog", arrayOf("id", "name", "code", "parent_id", "is_folder", "attributes"), "kind=?", arrayOf(kind), null, null, "is_folder DESC, name COLLATE NOCASE",
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(CatalogItem(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getInt(4) != 0, cursor.getString(5))) } }
 
+    /** Apply newly received permissions before showing or refreshing cached rows. */
+    fun restrictCatalogs(settings: MobileCatalogSettings) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for ((kind, ids) in listOf("products" to settings.products, "customers" to settings.customers)) {
+                catalog(kind).filter { it.isFolder || it.id.lowercase() !in ids }.forEach {
+                    db.delete("catalog", "kind=? AND id=?", arrayOf(kind, it.id))
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
     fun catalogName(collection: String, id: String): String? {
         val kind = when (collection) { CatalogKind.PRODUCTS.entity -> "products"; CatalogKind.CUSTOMERS.entity -> "customers"; else -> return null }
         return readableDatabase.rawQuery("SELECT name FROM catalog WHERE kind=? AND id=?", arrayOf(kind, id)).use { if (it.moveToFirst()) it.getString(0) else null }
